@@ -89,6 +89,15 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 .hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.82rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.views { display: flex; gap: 6px; }
+.views .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.outline { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.outline ul { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 1px solid var(--line); }
+.outline > ul { padding-left: 0; border-left: 0; }
+.orow { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px; min-height: 42px; font: inherit; color: var(--fg); cursor: pointer; }
+.orow[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.orow .name { font-family: var(--font-display); font-weight: 700; overflow-wrap: anywhere; }
+.orow .count { margin-left: auto; white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .node { transition: border-color .15s, box-shadow .15s; } }
 </style>
 
@@ -103,7 +112,13 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 
   <div class="summary" id="summary" aria-label="Members by rank"></div>
 
-  <div class="frame tree" aria-label="Team structure tree"><div class="tree-in" id="tree"></div></div>
+  <div class="views" role="group" aria-label="View">
+    <button class="btn" type="button" id="vOutline">Outline</button>
+    <button class="btn" type="button" id="vChart">Chart</button>
+  </div>
+
+  <div class="outline" id="outline" aria-label="Team outline"></div>
+  <div class="frame tree" id="chart" aria-label="Team structure tree"><div class="tree-in" id="tree"></div></div>
 
   <div class="legend" id="legend"></div>
 
@@ -241,7 +256,31 @@ function renderPanel() {
   p.replaceChildren(...parts);
 }
 
-function render() { renderTree(); renderSummary(); renderPanel(); }
+let view = window.matchMedia && matchMedia("(max-width: 700px)").matches ? "outline" : "chart";
+
+function renderOutline() {
+  const build = m => {
+    const n = descendants(m.id);
+    const row = el("button", { class: "orow", type: "button", "data-rank": m.rank, "aria-pressed": String(m.id === selected), onclick: () => { selected = m.id; armedRemove = false; render(); } },
+      el("span", { class: "dot" }), el("span", { class: "name", text: m.name }), badge(m.rank), n ? el("span", { class: "count", text: String(n) }) : null);
+    const ks = kidsOf(m.id);
+    return el("li", {}, row, ks.length ? el("ul", {}, ks.map(build)) : null);
+  };
+  const root = members.find(m => !m.parent);
+  $("outline").replaceChildren(root ? el("ul", {}, build(root)) : "");
+}
+
+function setView(v) { view = v; render(); }
+$("vOutline").addEventListener("click", () => setView("outline"));
+$("vChart").addEventListener("click", () => setView("chart"));
+
+function render() {
+  renderTree(); renderOutline(); renderSummary(); renderPanel();
+  $("outline").hidden = view !== "outline";
+  $("chart").hidden = view !== "chart";
+  $("vOutline").setAttribute("aria-pressed", String(view === "outline"));
+  $("vChart").setAttribute("aria-pressed", String(view === "chart"));
+}
 
 function setStatus(t) { $("status").textContent = t; }
 
