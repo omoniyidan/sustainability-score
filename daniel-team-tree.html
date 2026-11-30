@@ -123,7 +123,7 @@ const RANKS = [
 const rankLabel = k => (RANKS.find(r => r[0] === k) || RANKS[6])[1];
 const DEFAULT_MEMBERS = [
   { id: "daniel", name: "Daniel", rank: "em", parent: null },
-  ...["Wasiu", "Marvel", "Juliet", "Yinka", "Josh", "Lanre", "Dami", "Timi"].map(n => ({ id: n.toLowerCase(), name: n, rank: "none", parent: "daniel" }))
+  ...[["Wasiu", "sm"], ["Marvel", "manager"], ["Juliet", "none"], ["Yinka", "none"], ["Josh", "none"], ["Lanre", "none"], ["Dami", "none"], ["Timi", "distributor"]].map(([n, r]) => ({ id: n.toLowerCase(), name: n, rank: r, parent: "daniel" }))
 ];
 
 let members = DEFAULT_MEMBERS.map(m => ({ ...m }));
