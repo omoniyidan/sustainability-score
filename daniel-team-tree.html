@@ -1,0 +1,280 @@
+<title>Daniel's Team Tree</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: top-down team tree, scrollable sideways inside its own frame; summary above, editor panel below. */
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --fg: #1b1f24;
+  --muted: #5d6670;
+  --line: #b9c0c7;
+  --border: #dde1e5;
+  --accent: #1f5f8b;
+  --accent-fg: #ffffff;
+  --danger: #b3261e;
+  --r-em: #b7791f;
+  --r-sm: #0f8a82;
+  --r-manager: #2f6fd0;
+  --r-distributor: #3d9a4a;
+  --r-probie: #d9722b;
+  --r-newbie: #7b8794;
+  --r-none: #a7b0b8;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171a; --surface: #1d2126; --fg: #e8ebee; --muted: #9aa4ae; --line: #4a525a; --border: #2b3138;
+    --accent: #6db3e3; --accent-fg: #0d1a24; --danger: #ff8a80;
+    --r-em: #e0a63f; --r-sm: #3cc4b9; --r-manager: #6e9cf0; --r-distributor: #6dc77a; --r-probie: #f19a5a; --r-newbie: #9aa6b2; --r-none: #6d7680;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14171a; --surface: #1d2126; --fg: #e8ebee; --muted: #9aa4ae; --line: #4a525a; --border: #2b3138;
+  --accent: #6db3e3; --accent-fg: #0d1a24; --danger: #ff8a80;
+  --r-em: #e0a63f; --r-sm: #3cc4b9; --r-manager: #6e9cf0; --r-distributor: #6dc77a; --r-probie: #f19a5a; --r-newbie: #9aa6b2; --r-none: #6d7680;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; }
+.status { font-size: 0.82rem; color: var(--muted); }
+.summary { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--border); background: var(--surface); border-radius: 999px; font-size: 0.85rem; }
+.chip b { font-variant-numeric: tabular-nums; font-family: var(--font-display); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rc, var(--r-none)); flex: none; }
+[data-rank="em"] { --rc: var(--r-em); } [data-rank="sm"] { --rc: var(--r-sm); } [data-rank="manager"] { --rc: var(--r-manager); }
+[data-rank="distributor"] { --rc: var(--r-distributor); } [data-rank="probie"] { --rc: var(--r-probie); } [data-rank="newbie"] { --rc: var(--r-newbie); } [data-rank="none"] { --rc: var(--r-none); }
+.frame { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; padding: 28px 16px 24px; }
+.tree-in { width: max-content; min-width: 100%; display: flex; justify-content: center; }
+.tree ul { display: flex; justify-content: center; padding: 22px 0 0; margin: 0; position: relative; }
+.tree li { list-style: none; position: relative; padding: 22px 6px 0; display: flex; flex-direction: column; align-items: center; }
+.tree li::before, .tree li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 22px; border-top: 1px solid var(--line); }
+.tree li::after { right: auto; left: 50%; border-left: 1px solid var(--line); }
+.tree li:only-child::before, .tree li:only-child::after { display: none; }
+.tree li:only-child { padding-top: 0; }
+.tree li:first-child::before, .tree li:last-child::after { border: 0 none; }
+.tree li:last-child::before { border-right: 1px solid var(--line); border-radius: 0 6px 0 0; }
+.tree li:first-child::after { border-radius: 6px 0 0 0; }
+.tree ul ul::before { content: ""; position: absolute; top: 0; left: 50%; border-left: 1px solid var(--line); height: 22px; }
+.tree-in > ul { padding-top: 0; }
+.tree-in > ul > li { padding-top: 0; }
+.tree-in > ul > li::before, .tree-in > ul > li::after { display: none; }
+.node { width: 132px; padding: 10px 8px 9px; border: 1px solid var(--border); border-top: 3px solid var(--rc, var(--r-none)); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.node:hover { border-color: var(--rc); }
+.node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.node[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.node .name { font-family: var(--font-display); font-weight: 700; font-size: 0.98rem; line-height: 1.2; overflow-wrap: anywhere; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--rc) 16%, var(--surface)); color: var(--fg); }
+.badge .dot { width: 7px; height: 7px; }
+.count { font-size: 0.72rem; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.panel h2 { font-family: var(--font-display); font-size: 1.2rem; margin: 0; }
+.panel .meta { color: var(--muted); margin: 2px 0 0; font-size: 0.9rem; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 180px; }
+.field label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+input, select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; min-width: 0; width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn { font: inherit; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.btn.danger.armed { background: var(--danger); color: var(--surface); }
+.divider { border: 0; border-top: 1px solid var(--border); margin: 0; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) { .node { transition: border-color .15s, box-shadow .15s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Daniel's Team Tree</h1>
+      <p class="sub">Network marketing team structure. Click anyone to see their downlines<span id="editHint"></span>.</p>
+    </div>
+    <div class="status" id="status" role="status"></div>
+  </header>
+
+  <div class="summary" id="summary" aria-label="Members by rank"></div>
+
+  <div class="frame tree" aria-label="Team structure tree"><div class="tree-in" id="tree"></div></div>
+
+  <div class="legend" id="legend"></div>
+
+  <section class="panel" id="panel" aria-live="polite"></section>
+</div>
+
+<script>
+const RANKS = [
+  ["em", "EM", "Executive Manager"],
+  ["sm", "SM", "Senior Manager"],
+  ["manager", "Manager", "Manager"],
+  ["distributor", "Distributor", "Distributor"],
+  ["probie", "Probie", "Probie"],
+  ["newbie", "Newbie", "Newbie"],
+  ["none", "Unassigned", "Rank not set yet"]
+];
+const rankLabel = k => (RANKS.find(r => r[0] === k) || RANKS[6])[1];
+const DEFAULT_MEMBERS = [
+  { id: "daniel", name: "Daniel", rank: "em", parent: null },
+  ...["Wasiu", "Marvel", "Juliet", "Yinka", "Josh", "Lanre", "Dami", "Timi"].map(n => ({ id: n.toLowerCase(), name: n, rank: "none", parent: "daniel" }))
+];
+
+let members = DEFAULT_MEMBERS.map(m => ({ ...m }));
+let selected = "daniel";
+let canWrite = false;
+let docRef = null;
+let armedRemove = false;
+let writing = Promise.resolve();
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "text") e.textContent = v;
+    else if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => c && e.append(c));
+  return e;
+};
+const kidsOf = id => members.filter(m => m.parent === id);
+const descendants = id => kidsOf(id).reduce((n, k) => n + 1 + descendants(k.id), 0);
+const byId = id => members.find(m => m.id === id);
+const badge = rank => el("span", { class: "badge", "data-rank": rank }, el("span", { class: "dot" }), el("span", { text: rankLabel(rank) }));
+
+function renderTree() {
+  const build = m => {
+    const n = descendants(m.id);
+    const btn = el("button", { class: "node", type: "button", "data-rank": m.rank, "aria-pressed": String(m.id === selected), onclick: () => { selected = m.id; armedRemove = false; render(); } },
+      el("span", { class: "name", text: m.name }), badge(m.rank), n ? el("span", { class: "count", text: n + (n === 1 ? " downline" : " downlines") }) : null);
+    const ks = kidsOf(m.id);
+    return el("li", {}, btn, ks.length ? el("ul", {}, ks.map(build)) : null);
+  };
+  const root = members.find(m => !m.parent);
+  $("tree").replaceChildren(root ? el("ul", {}, build(root)) : "");
+}
+
+function renderSummary() {
+  const s = $("summary");
+  s.replaceChildren(el("span", { class: "chip" }, el("span", { text: "Team size" }), el("b", { text: String(members.length) })));
+  RANKS.forEach(([k, label]) => {
+    const n = members.filter(m => m.rank === k).length;
+    if (n) s.append(el("span", { class: "chip", "data-rank": k }, el("span", { class: "dot" }), el("span", { text: label }), el("b", { text: String(n) })));
+  });
+}
+
+function renderLegend() {
+  $("legend").replaceChildren(...RANKS.slice(0, 6).map(([k, short, long]) => el("span", { "data-rank": k }, el("span", { class: "dot" }), el("span", { text: short === long ? short : short + " = " + long }))));
+}
+
+function rankSelect(id, value) {
+  const s = el("select", { id });
+  RANKS.forEach(([k, label]) => { const o = el("option", { value: k, text: label }); if (k === value) o.selected = true; s.append(o); });
+  return s;
+}
+
+function renderPanel() {
+  const m = byId(selected) || members[0];
+  const p = $("panel");
+  const kids = kidsOf(m.id);
+  const parent = m.parent ? byId(m.parent) : null;
+  const head = el("div", {},
+    el("h2", { text: m.name }),
+    el("p", { class: "meta", text: rankLabel(m.rank) + (parent ? " · under " + parent.name : " · team leader") + " · " + kids.length + " direct, " + descendants(m.id) + " total downlines" }));
+  const list = kids.length
+    ? el("div", { class: "summary" }, kids.map(k => el("button", { class: "chip", type: "button", "data-rank": k.rank, onclick: () => { selected = k.id; armedRemove = false; render(); } }, el("span", { class: "dot" }), el("span", { text: k.name }), el("span", { class: "count", text: rankLabel(k.rank) }))))
+    : el("p", { class: "hint", text: "No downlines yet." });
+  const parts = [head, list];
+
+  if (canWrite) {
+    const name = el("input", { id: "editName", type: "text", value: m.name, maxlength: "40" });
+    const rank = rankSelect("editRank", m.rank);
+    const save = () => {
+      const nm = name.value.trim();
+      if (!nm) return;
+      m.name = nm; m.rank = rank.value; commit();
+    };
+    parts.push(el("hr", { class: "divider" }),
+      el("div", { class: "row" },
+        el("div", { class: "field" }, el("label", { for: "editName", text: "Name" }), name),
+        el("div", { class: "field" }, el("label", { for: "editRank", text: "Rank" }), rank),
+        el("button", { class: "btn primary", type: "button", text: "Save changes", onclick: save })));
+
+    const addName = el("input", { id: "addName", type: "text", placeholder: "New member's name", maxlength: "40" });
+    const addRank = rankSelect("addRank", "newbie");
+    const add = () => {
+      const nm = addName.value.trim();
+      if (!nm) { addName.focus(); return; }
+      const nid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      members.push({ id: nid, name: nm, rank: addRank.value, parent: m.id });
+      commit();
+    };
+    addName.addEventListener("keydown", e => { if (e.key === "Enter") add(); });
+    parts.push(el("div", { class: "row" },
+      el("div", { class: "field" }, el("label", { for: "addName", text: "Add a downline under " + m.name }), addName),
+      el("div", { class: "field" }, el("label", { for: "addRank", text: "Their rank" }), addRank),
+      el("button", { class: "btn primary", type: "button", text: "Add downline", onclick: add })));
+
+    if (m.parent) {
+      const total = descendants(m.id);
+      const rm = el("button", { class: "btn danger" + (armedRemove ? " armed" : ""), type: "button",
+        text: armedRemove ? "Confirm: remove " + m.name + (total ? " and " + total + " downline" + (total === 1 ? "" : "s") : "") : "Remove from tree",
+        onclick: () => {
+          if (!armedRemove) { armedRemove = true; renderPanel(); return; }
+          const gone = new Set(); const walk = id => { gone.add(id); kidsOf(id).forEach(k => walk(k.id)); }; walk(m.id);
+          members = members.filter(x => !gone.has(x.id));
+          selected = m.parent; armedRemove = false; commit();
+        } });
+      parts.push(el("div", { class: "row" }, rm));
+    }
+  } else {
+    parts.push(el("p", { class: "hint", text: "View only. The team leader updates ranks and downlines." }));
+  }
+  p.replaceChildren(...parts);
+}
+
+function render() { renderTree(); renderSummary(); renderPanel(); }
+
+function setStatus(t) { $("status").textContent = t; }
+
+function commit() {
+  render();
+  if (!docRef) return;
+  setStatus("Saving…");
+  const payload = { members: members.map(m => ({ id: m.id, name: m.name, rank: m.rank, parent: m.parent })) };
+  writing = writing.then(() => docRef.set(payload)).then(() => setStatus("Saved"), e => setStatus("Could not save (" + (e && e.code || "error") + ")"));
+}
+
+render();
+renderLegend();
+
+(async () => {
+  try {
+    const user = await claude.use("user");
+    canWrite = user ? (await user.canEdit()) : false;
+    $("editHint").textContent = canWrite ? ", and use the panel below to set ranks and add people" : "";
+    const db = await claude.use("db");
+    if (!db) { setStatus("Showing the starting layout"); render(); return; }
+    docRef = db.doc("team/tree");
+    docRef.onSnapshot(snap => {
+      if (snap.exists) {
+        const d = snap.data();
+        if (d && Array.isArray(d.members) && d.members.length) {
+          members = d.members.map(m => ({ id: String(m.id), name: String(m.name), rank: String(m.rank), parent: m.parent ? String(m.parent) : null }));
+          if (!byId(selected)) selected = members.find(m => !m.parent).id;
+        }
+      }
+      if (!snap.metadata.hasPendingWrites) setStatus(canWrite ? "Synced" : "");
+      render();
+    }, () => { setStatus("Showing the starting layout"); });
+  } catch (e) { setStatus("Showing the starting layout"); render(); }
+})();
+</script>
